@@ -54,6 +54,9 @@ We are keen on proper commit messages because they will help us to maintain
 this piece of code in the future. So for the benefit of all the people who will
 look at this commit now and in the future, follow this style:
 
+- The title of your commit must follow the [Conventional Commits](https://www.conventionalcommits.org/)
+  format, for example `feat: add X` or `fix(scope): correct Y`. CI runs commitlint on every
+  pull request commit and fails when a commit does not match.
 - The title of your commit should summarizes **what** has been done
   - If the title is too small to explain **what** you have done then elaborate on it in the body
 - The body of your commit should explain **why** you have changed this. This is
@@ -62,6 +65,7 @@ look at this commit now and in the future, follow this style:
 
 Please also mind common sense rules for commit messages, we wrote some down in our wiki
 https://github.com/openSUSE/open-build-service/wiki/Commit-Style
+(where it differs from Conventional Commits, the latter wins for the title).
 
 ## Proper Pull Request
 
