@@ -35,6 +35,15 @@ Run the minimal test battery after any dependency change (Gemfile, `Gemfile.lock
 > [Development Environment Tips & Tricks Wiki](https://github.com/openSUSE/open-build-service/wiki/Development-Environment-Tips-&-Tricks#test-suites).
 > For best practices, conventions, and guidelines on how to write tests, see [src/api/spec/README.md](https://github.com/openSUSE/open-build-service/blob/master/src/api/spec/README.md).
 
+### Environment Setup
+Requires Docker with the `docker compose` subcommand. From the repository root:
+```bash
+git submodule init && git submodule update   # backend submodule
+rake docker:build                            # build the images
+docker compose up                            # start the development environment (http://localhost:3000, Admin/opensuse)
+docker compose down                          # stop it
+```
+
 ### Database Prerequisites
 Seed the test database if needed before running specs:
 ```bash
