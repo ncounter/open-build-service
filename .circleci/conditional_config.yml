@@ -1,9 +1,6 @@
 version: 2.1
 
 parameters:
-  run-backend-tests:
-    type: boolean
-    default: false
 
   run-migrations-tests:
     type: boolean
@@ -141,7 +138,6 @@ jobs:
       - image: opensuse/leap:16.0
     steps:
       - run: echo "run-apidocs-linter is << pipeline.parameters.run-apidocs-linter >>"
-      - run: echo "run-backend-tests is << pipeline.parameters.run-backend-tests >>"
       - run: echo "run-javascripts-linter is << pipeline.parameters.run-javascripts-linter >>"
       - run: echo "run-migrations-tests is << pipeline.parameters.run-migrations-tests >>"
       - run: echo "run-dist-linter is << pipeline.parameters.run-dist-linter >>"
@@ -582,7 +578,6 @@ workflows:
             - checkout_code
 
   backend_tests:
-    when: << pipeline.parameters.run-backend-tests >>
     jobs:
       - backend_test
 
