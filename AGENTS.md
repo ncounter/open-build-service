@@ -7,6 +7,9 @@ Per `CONTRIBUTING.md`, all AI-assisted commits must disclose generative AI usage
 Assisted-by: opencode:gemini-3.6-flash
 ```
 
+## Commit Message Format
+Write commit messages in the [Conventional Commits](https://www.conventionalcommits.org/) format, for example `feat: add X` or `fix(scope): correct Y`. CI runs commitlint on every pull request commit.
+
 ## Mandatory Pre-Push Requirements
 **ALWAYS** run the linter and relevant tests before pushing changes to production or submitting code.
 
