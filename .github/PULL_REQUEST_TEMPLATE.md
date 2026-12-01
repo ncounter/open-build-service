@@ -1,4 +1,27 @@
-<!--  Thanks for sending a pull request!  Here are some tips for you:
+<!--
+Thanks for sending a pull request! If this is your first time, please read our contributor guidelines:
+https://github.com/openSUSE/open-build-service/blob/master/CONTRIBUTING.md
 
-1. If this is your first time, please read our contributor guidelines: https://github.com/openSUSE/open-build-service/blob/master/CONTRIBUTING.md
+Label the PR with the kind of change this is for:
+
+enhancement
+bug
+documentation
 -->
+
+**What this PR does / why we need it**:
+
+<!-- Enter a description of the change and why this change is needed -->
+
+**Which issue(s) this PR fixes**
+
+fixes #
+
+**Special notes for your reviewer**:
+
+**Checklist**:
+<!-- Put an "X" character inside the brackets of each completed task. Some may be optional depending on the PR in which case these can be deleted -->
+
+- [ ] squashed commits into logical changes
+- [ ] includes documentation
+- [ ] adds or updates tests (RSpec, Minitest or backend `t/`)
