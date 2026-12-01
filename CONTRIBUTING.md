@@ -266,6 +266,8 @@ make sure you run all this from a filesystem that supports this. Here you have [
     docker compose up
     ```
 
+   Stop it with `docker compose down`.
+
 7. Check out your OBS frontend:
 You can access the frontend at [localhost:3000](http://localhost:3000). Whatever you change in your cloned repository will have effect in the development environment.
 **Note**: The development environment is configured with a default user 'Admin' and password 'opensuse'.
@@ -284,11 +286,22 @@ You can access the frontend at [localhost:3000](http://localhost:3000). Whatever
     docker compose run --rm frontend bundle exec rake dev:lint:all
     ```
 
+    The frontend is tested with [RSpec](https://rspec.info/) (`src/api/spec`) and
+    [Minitest](https://github.com/minitest/minitest) (`src/api/test`). Minitest needs the
+    backend packages installed once, then runs with:
+
+    ```
+    docker compose run --rm frontend bash -c "rake dev:minitest:install_backend"
+    docker compose run --rm frontend bundle exec rake test
+    ```
+
 10. Changed something in the backend? Test your changes!
 
     ```
     docker compose run  --rm backend make -C src/backend test
     ```
+
+    The backend tests are written in Perl and live in `src/backend/t`.
 
 11. You can find more details about the development environment [in our wiki](https://github.com/openSUSE/open-build-service/wiki/Development-Environment-Tips-&-Tricks).
 
