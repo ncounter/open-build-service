@@ -21,6 +21,14 @@ Write commit messages in the [Conventional Commits](https://www.conventionalcomm
 2. **Run Tests (Mandatory)**:
    Run relevant specs or test files for any changed features or bug fixes to verify work.
 
+## Minimal Test Battery
+Run the minimal test battery after any dependency change (Gemfile, `Gemfile.lock`, vendored gems, Perl modules, Docker images). Durations are rough CI estimates, not measured here.
+
+- **Ruby (`src/api`)**: RSpec, `docker compose run --rm frontend bundle exec rspec` (tens of minutes for the full suite; CI shards it). Minitest, `docker compose run --rm frontend bundle exec rake test` (needs the backend packages installed once, see below). For a quick smoke run after a dependency bump, run a focused subset such as `bundle exec rspec spec/models`.
+- **Perl backend (`src/backend`)**: `docker compose run --rm backend make -C src/backend test` (a few minutes).
+- **Hermeticity exceptions**: the Ruby suites need Docker services (MariaDB, memcached, the backend) and use recorded VCR cassettes. They are an e2e/integration suite, not a network-free unit battery.
+- **CI**: CircleCI runs RSpec, Minitest and the backend tests on every push and pull request, with no path filters.
+
 ## Testing Reference & Commands
 
 > For instructions on running tests, debugging, and troubleshooting (mobile specs, VCR, etc.), see the
