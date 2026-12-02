@@ -558,7 +558,7 @@ GEM
     stringio (3.2.0)
     strong_migrations (2.8.0)
       activerecord (>= 7.2)
-    strscan (3.1.6)
+    strscan (3.1.8)
     sysexits (1.2.0)
     temple (0.10.7)
     terminal-table (4.0.0)
@@ -716,7 +716,7 @@ DEPENDENCIES
   sprockets-rails
   stringio (= 3.2.0)
   strong_migrations
-  strscan (= 3.1.6)
+  strscan (= 3.1.8)
   terser
   test-unit
   thinking-sphinx
