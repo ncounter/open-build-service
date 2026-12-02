@@ -7,10 +7,6 @@ require 'stringio'
 # types are RelaxNG and XML Schema (xsd).
 
 module Suse
-  class ValidationError < APIError
-    setup 'validation_failed'
-  end
-
   class Validator
     @schema_location = CONFIG['schema_location']
 
