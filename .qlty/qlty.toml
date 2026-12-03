@@ -21,7 +21,6 @@ exclude_patterns = [
   "**/dist/**",
   "**/docker-files/**",
   "**/docs/**",
-  "**/.circleci/**",
   "**/.github/**",
   "**/.obs/**",
   "**/src/backend/**",
