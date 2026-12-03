@@ -1,0 +1,77 @@
+name: Test battery
+
+# The minimal test battery: fast, hermetic (no network, no backend, no credentials) and run on every
+# pull request, bot-authored ones included. There are deliberately no path filters, so dependency-only
+# changes (Renovate, Dependabot) are always tested. It mirrors the commands documented in AGENTS.md.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Perl)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Run the backend tests
+        run: docker compose run --no-deps --rm backend make -C src/backend test
+
+  frontend:
+    name: Frontend (RSpec ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The full non-browser RSpec suite, split in two shards of similar duration.
+          # spec/features (browser tests) and spec/db (data migrations) are not part of the battery.
+          - shard: controllers
+            paths: spec/controllers
+          - shard: models and the rest
+            paths: spec/models spec/requests spec/helpers spec/components spec/policies spec/services spec/queries spec/jobs spec/lib spec/mailers spec/mixins spec/validators spec/routing spec/views
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the frontend image
+        # The container user must match the runner user to be able to write to the mounted checkout.
+        run: docker compose build --build-arg "CONTAINER_USERID=$(id -u)" frontend
+
+      - name: Start the database
+        run: |
+          docker compose up -d db
+          for _ in $(seq 1 60); do
+            docker compose exec -T db mysqladmin ping --silent && exit 0
+            sleep 2
+          done
+          echo "The database did not start" >&2
+          exit 1
+
+      - name: Prepare the test database
+        run: docker compose run --no-deps --rm frontend bash -c "bundle exec rake dev:prepare db:setup RAILS_ENV=test FORCE_EXAMPLE_FILES=1"
+
+      - name: Run RSpec
+        env:
+          SPEC_PATHS: ${{ matrix.paths }}
+        run: docker compose run --no-deps --rm -e SPEC_PATHS frontend bash -c 'bundle exec rspec $SPEC_PATHS --format progress'
