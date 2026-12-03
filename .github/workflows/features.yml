@@ -69,7 +69,7 @@ jobs:
       - name: Run the feature specs
         env:
           CAPYBARA_DRIVER: ${{ matrix.driver }}
-          SPECS: ${{ inputs.specs || 'spec/features/webui/badge_spec.rb' }}
+          SPECS: ${{ inputs.specs || 'spec/features/' }}
         run: |
           mkdir -p "$RUNNER_TEMP/bundle"
           docker run --rm --network host --add-host db:127.0.0.1 \
