@@ -1,0 +1,71 @@
+name: Spider
+
+# Crawls the web UI as anonymous user and as admin, and checks that the application loads in production.
+# Like the Minitest workflow it uses the frontend-minitest image, which starts its own backend.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spider:
+    name: Spider ${{ matrix.user }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        user: [anonymously, as_admin]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The test backend needs the obs-build submodule (src/backend/build).
+          submodules: true
+          persist-credentials: false
+
+      - name: Build the minitest image
+        # The image only lets its own user (uid 1000) install gems, so keep that uid at build time.
+        run: docker build -f src/api/docker-files/Dockerfile.minitest --build-arg "CONTAINER_USERID=1000" -t obs-minitest src/api
+
+      - name: Start the database
+        run: |
+          docker compose up -d db
+          for _ in $(seq 1 60); do
+            docker compose exec -T db mysqladmin ping --silent && exit 0
+            sleep 2
+          done
+          echo "The database did not start" >&2
+          exit 1
+
+      - name: Prepare the application
+        # The test backend refuses to run as root, so the containers run as uid 1000 and need to own the checkout.
+        run: |
+          sudo chown -R 1000:1000 "$PWD"
+          docker run --rm --network host --add-host db:127.0.0.1 --add-host backend:127.0.0.1 \
+            -v "$PWD":/obs -e CI=1 obs-minitest \
+            bash -c 'cd /obs/src/api && bundle exec rake "dev:bootstrap[old_test_suite]" RAILS_ENV=test FORCE_EXAMPLE_FILES=1'
+
+      - name: Run the spider
+        env:
+          SPIDER_USER: ${{ matrix.user }}
+        run: |
+          docker run --rm --network host --add-host db:127.0.0.1 --add-host backend:127.0.0.1 \
+            -v "$PWD":/obs -e CI=1 -e SPIDER_USER obs-minitest \
+            bash -c 'cd /obs/src/api && bundle exec rails test test/functional/webui/spider_test.rb -n "test_spider_$SPIDER_USER"'
+
+      - name: Check that the application loads in production
+        if: matrix.user == 'anonymously'
+        run: |
+          docker run --rm --network host --add-host db:127.0.0.1 --add-host backend:127.0.0.1 \
+            -v "$PWD":/obs -e CI=1 obs-minitest \
+            bash -c 'cd /obs/src/api && bundle exec rails secret > config/secret.key && DISABLE_DATABASE_ENVIRONMENT_CHECK=1 RAILS_ENV=production bundle exec rake db:setup zeitwerk:check; status=$?; rm -f config/secret.key; exit $status'
