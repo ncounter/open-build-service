@@ -94,7 +94,7 @@ GEM
       rails (>= 6.0)
       zeitwerk
     amq-protocol (2.9.0)
-    annotaterb (4.25.0)
+    annotaterb (4.26.0)
       activerecord (>= 6.0.0)
       activesupport (>= 6.0.0)
     ansi (1.6.1)
