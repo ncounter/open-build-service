@@ -1,5 +1,4 @@
-[![Build Status](https://dl.circleci.com/status-badge/img/gh/openSUSE/open-build-service/tree/master.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/gh/openSUSE/open-build-service/tree/master)
-[![Code Coverage](https://codecov.io/gh/openSUSE/open-build-service/branch/master/graph/badge.svg)](https://codecov.io/gh/openSUSE/open-build-service)
+[![Test battery](../../actions/workflows/test-battery.yml/badge.svg?branch=master)](../../actions/workflows/test-battery.yml)
 [![Code Coverage](https://qlty.sh/gh/openSUSE/projects/open-build-service/coverage.svg)](https://qlty.sh/gh/openSUSE/projects/open-build-service)
 [![Maintainability](https://qlty.sh/gh/openSUSE/projects/open-build-service/maintainability.svg)](https://qlty.sh/gh/openSUSE/projects/open-build-service)
 [![Depfu](https://badges.depfu.com/badges/3c5817c5855d9da3eabf1b71d64c46c1/overview.svg)](https://depfu.com/github/openSUSE/open-build-service?project=src%2Fapi%40Bundler)

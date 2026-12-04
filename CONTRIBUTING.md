@@ -122,7 +122,7 @@ Please make sure to mind our continuous integration cycle that includes:
 
 - linting with tools like [RuboCop](https://github.com/rubocop/rubocop), [JSHint](https://github.com/jshint/jshint), [haml-lint](https://github.com/sds/haml-lint) and [brakeman](https://github.com/presidentbeef/brakeman).
 - static code analysis with [CodeClimate](https://codeclimate.com/github/openSUSE/open-build-service)
-- automated test runs for the frontend and backend test suites with [CircleCI](https://circleci.com/gh/openSUSE/workflows/open-build-service)
+- automated test runs for the frontend and backend test suites with [GitHub Actions](../../actions) (test battery, Minitest, spider, migrations and browser feature tests)
 
 If one of these goes wrong for your pull request please address the issue.
 

@@ -34,7 +34,7 @@ Run the minimal test battery after any dependency change (Gemfile, `Gemfile.lock
 - **Perl backend (`src/backend`)**: `docker compose run --no-deps --rm backend make -C src/backend test` (under 1 minute, needs the `src/backend/build` submodule).
 - **Hermeticity exceptions**: a container runtime (Docker with MariaDB) is required. Gems that are not exercised by the battery: `bunny` (needs RabbitMQ, replaced by `bunny-mock`), `chartkick` and `flot-rails` (JavaScript assets only), the asset pipeline gems, and the production-only gems (`daemons`, `dalli`, `clockwork`, `lograge`, `highline`).
 - **Skips**: 17 examples are marked pending/skipped upstream; they are not battery regressions.
-- **CI**: GitHub Actions runs the battery on every pull request and push to `master`, with no path filters. CircleCI still runs the full suites (including browser features).
+- **CI**: GitHub Actions runs the battery on every pull request and push to `master`, with no path filters. The other checks run in their own workflows: `lint.yml`, `minitest.yml`, `spider.yml` and `migrations.yml` (only when `src/api/db` changes). The browser feature tests (`features.yml`) run when views, assets or JavaScript change, when a PR has the `run-features` label, nightly and on demand.
 
 ## Testing Reference & Commands
 
