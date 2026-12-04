@@ -22,12 +22,19 @@ Write commit messages in the [Conventional Commits](https://www.conventionalcomm
    Run relevant specs or test files for any changed features or bug fixes to verify work.
 
 ## Minimal Test Battery
-Run the minimal test battery after any dependency change (Gemfile, `Gemfile.lock`, vendored gems, Perl modules, Docker images). Durations are rough CI estimates, not measured here.
+Run the minimal test battery after any dependency change (Gemfile, `Gemfile.lock`, vendored gems, Perl modules, Docker images). Durations are measured; CI runs the same commands (`.github/workflows/test-battery.yml`).
 
-- **Ruby (`src/api`)**: RSpec, `docker compose run --rm frontend bundle exec rspec` (tens of minutes for the full suite; CI shards it). Minitest, `docker compose run --rm frontend bundle exec rake test` (needs the backend packages installed once, see below). For a quick smoke run after a dependency bump, run a focused subset such as `bundle exec rspec spec/models`.
-- **Perl backend (`src/backend`)**: `docker compose run --rm backend make -C src/backend test` (a few minutes).
-- **Hermeticity exceptions**: the Ruby suites need Docker services (MariaDB, memcached, the backend) and use recorded VCR cassettes. They are an e2e/integration suite, not a network-free unit battery.
-- **CI**: CircleCI runs RSpec, Minitest and the backend tests on every push and pull request, with no path filters.
+- **Ruby (`src/api`)**: RSpec without browser (`spec/features`) and data-migration (`spec/db`) specs, about 5,500 examples, 56% or more line coverage. Needs only the `db` service, no backend, no network (WebMock blocks it; recorded VCR cassettes replace backend answers).
+  ```bash
+  docker compose up -d db
+  docker compose run --no-deps --rm frontend bash -c "bundle exec rake dev:prepare db:setup RAILS_ENV=test FORCE_EXAMPLE_FILES=1"
+  docker compose run --no-deps --rm frontend bundle exec rspec spec/controllers spec/models spec/requests spec/helpers spec/components spec/policies spec/services spec/queries spec/jobs spec/lib spec/mailers spec/mixins spec/validators spec/routing spec/views
+  ```
+  About 20 minutes on one machine; CI splits it into two parallel shards (`spec/controllers`, and the rest) of about 10 minutes each. For a quick smoke run after a bump, run a subset such as `spec/models` (about 5 minutes).
+- **Perl backend (`src/backend`)**: `docker compose run --no-deps --rm backend make -C src/backend test` (under 1 minute, needs the `src/backend/build` submodule).
+- **Hermeticity exceptions**: a container runtime (Docker with MariaDB) is required. Gems that are not exercised by the battery: `bunny` (needs RabbitMQ, replaced by `bunny-mock`), `chartkick` and `flot-rails` (JavaScript assets only), the asset pipeline gems, and the production-only gems (`daemons`, `dalli`, `clockwork`, `lograge`, `highline`).
+- **Skips**: 17 examples are marked pending/skipped upstream; they are not battery regressions.
+- **CI**: GitHub Actions runs the battery on every pull request and push to `master`, with no path filters. CircleCI still runs the full suites (including browser features).
 
 ## Testing Reference & Commands
 
