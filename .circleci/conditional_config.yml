@@ -135,7 +135,7 @@ aliases:
 jobs:
   pipeline_settings:
     docker:
-      - image: opensuse/leap:16.0
+      - image: opensuse/leap:42.3
     steps:
       - run: echo "run-apidocs-linter is << pipeline.parameters.run-apidocs-linter >>"
       - run: echo "run-javascripts-linter is << pipeline.parameters.run-javascripts-linter >>"
