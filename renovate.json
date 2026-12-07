@@ -5,12 +5,19 @@
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "osvVulnerabilityAlerts": true,
+  "automerge": true,
   "packageRules": [
     {
       "description": "Migrated from dependabot.yml: weekly GitHub Actions updates with a label",
       "matchManagers": ["github-actions"],
       "schedule": ["before 5am on monday"],
       "labels": ["Dependabot - GitHub Actions"]
+    },
+    {
+      "description": "Gemfile pins the next Rails version in an if next? branch for dual booting; only touch the lockfile so Renovate does not rewrite those constraints",
+      "matchManagers": ["bundler"],
+      "matchPackageNames": ["rails"],
+      "rangeStrategy": "update-lockfile"
     }
   ]
 }

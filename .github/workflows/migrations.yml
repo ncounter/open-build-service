@@ -1,0 +1,58 @@
+name: Migrations
+
+# Runs all schema and data migrations from scratch, when anything under src/api/db changes.
+on:
+  pull_request:
+    paths:
+      - "src/api/db/**"
+      - ".github/workflows/migrations.yml"
+  push:
+    branches: [master]
+    paths:
+      - "src/api/db/**"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the frontend image
+        # The container user must match the runner user to be able to write to the mounted checkout.
+        run: docker compose build --build-arg "CONTAINER_USERID=$(id -u)" frontend
+
+      - name: Start the database
+        run: |
+          docker compose up -d db
+          for _ in $(seq 1 60); do
+            docker compose exec -T db mysqladmin ping --silent && exit 0
+            sleep 2
+          done
+          echo "The database did not start" >&2
+          exit 1
+
+      - name: Run the migrations
+        run: |
+          docker compose run --no-deps --rm frontend bash -c "
+            set -e
+            bundle exec rake dev:prepare RAILS_ENV=test FORCE_EXAMPLE_FILES=1
+            export RAILS_ENV=test
+            bundle exec rake db:drop
+            bundle exec rake db:create
+            bundle exec rake db:migrate
+            bundle exec rake db:seed
+            bundle exec rake data:migrate"

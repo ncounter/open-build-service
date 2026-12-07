@@ -1,0 +1,90 @@
+name: Browser features
+
+# Browser (Capybara/Selenium) tests are slow, so they do not run on every pull request. They run:
+#  - on pull requests that change views, components, assets, JavaScript or the feature specs themselves,
+#  - on pull requests labeled "run-features",
+#  - every night against master,
+#  - on demand (workflow_dispatch).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "src/api/app/views/**"
+      - "src/api/app/components/**"
+      - "src/api/app/assets/**"
+      - "src/api/app/javascript/**"
+      - "src/api/spec/features/**"
+      - "src/api/spec/support/**"
+      - ".github/workflows/features.yml"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      specs:
+        description: "Spec files or directories to run"
+        default: "spec/features/"
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  features:
+    name: Features ${{ matrix.driver }}
+    # A label event only counts when it is the run-features label; all other events pass the path filter above.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'run-features'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: [desktop, mobile]
+    env:
+      IMAGE: registry.opensuse.org/obs/server/unstable/containers/containers/openbuildservice/frontend-features:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the database
+        run: |
+          docker compose up -d db
+          for _ in $(seq 1 60); do
+            docker compose exec -T db mysqladmin ping --silent && exit 0
+            sleep 2
+          done
+          echo "The database did not start" >&2
+          exit 1
+
+      - name: Run the feature specs
+        env:
+          CAPYBARA_DRIVER: ${{ matrix.driver }}
+          SPECS: ${{ inputs.specs || 'spec/features/' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle"
+          docker run --rm --network host --add-host db:127.0.0.1 \
+            -v "$PWD":/obs -v "$RUNNER_TEMP/bundle":/bundle \
+            -e BUNDLE_PATH=/bundle -e BUNDLE_APP_CONFIG=/bundle/config \
+            -e NOKOGIRI_USE_SYSTEM_LIBRARIES=1 -e CAPYBARA_DRIVER -e SPECS "$IMAGE" \
+            bash -c '
+              set -e
+              cd /obs/src/api
+              bundle config set build.ffi --enable-system-libffi
+              bundle config set build.nokogiri --use-system-libraries
+              bundle config set build.sassc --disable-march-tune-native
+              bundle config set build.nio4r --with-cflags=-Wno-return-type
+              bundle install --jobs=4 --retry=3
+              bundle exec rake dev:prepare RAILS_ENV=test FORCE_EXAMPLE_FILES=1
+              bundle exec rake assets:precompile RAILS_ENV=test
+              bundle exec rake db:setup RAILS_ENV=test
+              bundle exec rspec $SPECS --format progress'
