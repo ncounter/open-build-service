@@ -1,0 +1,32 @@
+name: Depfu Conservative Update Check
+
+on:
+  pull_request:
+    paths:
+      - 'src/api/Gemfile.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  conservative_update_check:
+    if: startsWith(github.head_ref, 'depfu/update/')
+    runs-on: ubuntu-latest
+    container: ruby:4.0.7
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Mark the workspace as a safe git directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Compare the Depfu update with a conservative update
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set +e
+          ruby src/api/script/conservative_update_check --branch "$HEAD_REF" --base "origin/$BASE_REF" "$HEAD_SHA" | tee report.md
+          status=${PIPESTATUS[0]}
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
