@@ -1,0 +1,86 @@
+name: Lint
+
+# Runs every linter the project uses on every pull request, without path filters.
+# Equivalent to `rake dev:lint:all` plus the apidocs, dist (shellcheck) and vendored gem checks.
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruby:
+    name: Lint Ruby
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the frontend image
+        # The container user must match the runner user to be able to write to the mounted checkout.
+        run: docker compose build --build-arg "CONTAINER_USERID=$(id -u)" frontend
+
+      - name: Start the database
+        run: |
+          docker compose up -d db
+          for _ in $(seq 1 60); do
+            docker compose exec -T db mysqladmin ping --silent && exit 0
+            sleep 2
+          done
+          echo "The database did not start" >&2
+          exit 1
+
+      - name: Prepare the application
+        run: docker compose run --no-deps --rm frontend bash -c "bundle exec rake dev:prepare RAILS_ENV=test FORCE_EXAMPLE_FILES=1"
+
+      - name: Run rubocop, haml-lint and the API docs linter
+        run: docker compose run --no-deps --rm frontend bundle exec rake dev:lint:rubocop:all dev:lint:haml dev:lint:apidocs
+
+      - name: Run database_consistency
+        run: docker compose run --no-deps --rm frontend bash -c "bundle exec rake db:setup && bundle exec database_consistency -c .database_consistency.todo.yml"
+
+  other:
+    name: Lint JavaScript, shell and vendored gems
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # renovate: datasource=npm depName=jshint
+      JSHINT_VERSION: 2.13.6
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run jshint
+        working-directory: src/api
+        run: npx --yes "jshint@$JSHINT_VERSION" ./app/assets/javascripts/
+
+      - name: Run the dist linters (shellcheck)
+        run: make -C dist scripts_linters
+
+      - name: Check that vendored gems are platform independent
+        working-directory: src/api/vendor/cache
+        run: |
+          status=0
+          for gem_file in *.gem; do
+            platform=$(gem specification "$gem_file" | grep '^platform:' || true)
+            if [ "$platform" != "platform: ruby" ]; then
+              echo "$gem_file: $platform"
+              status=1
+            fi
+          done
+          exit $status
