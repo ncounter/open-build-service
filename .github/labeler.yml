@@ -20,7 +20,6 @@ Backend:
 "Test Suite / CI :syringe:":
 - changed-files:
   - any-glob-to-any-file:
-    - .circleci/**/*
     - .github/**/*
     - .obs/**/*
     - .rubocop.yml
