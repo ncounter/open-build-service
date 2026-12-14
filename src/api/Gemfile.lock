@@ -361,7 +361,7 @@ GEM
       racc
     pkg-config (1.6.8)
     popper_js (2.11.8)
-    power_assert (3.1.0)
+    power_assert (3.1.1)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -568,7 +568,7 @@ GEM
       unicode-display_width (>= 1.1.1, < 4)
     terser (1.2.9)
       execjs (>= 0.3.0, < 3)
-    test-unit (3.7.9)
+    test-unit (3.8.0)
       power_assert
     thinking-sphinx (6.0.0)
       activerecord (>= 6.1.0)
